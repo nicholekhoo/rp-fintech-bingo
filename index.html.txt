@@ -1,0 +1,180 @@
+
+import { useEffect, useMemo, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { motion, AnimatePresence } from "framer-motion";
+import QRCode from "qrcode.react";
+// RP FinTech Bingo – Full Upgrade Edition
+// Features:
+// ✅ Auto BINGO detection
+// 🎉 Celebration animation
+// 🎨 RP colour theme (red/black)
+// 👥 Shared card via URL seed (multiplayer)
+// 📤 Shareable link + QR code
+
+
+const ITEMS = [
+  "Crashed a Jupyter Notebook before demo",
+  "Used Excel for data analytics",
+  "Complained about 8:30am lessons",
+  "Last-minute project rush",
+  "Forgot to submit something on LEO",
+  "Survived RP daily grading",
+  "Googled Python error more than once",
+  "Stayed back in school till late",
+  "Groupmate ghosted the project",
+  "Used ChatGPT for brainstorming",
+  "Skipped breakfast for class",
+  "Debugged code at 3am",
+  "RP FinTech Life",
+  "Panic when Wi-Fi went down",
+  "Said ‘FinTech is interdisciplinary’",
+  "Used GitHub without understanding it",
+  "Presentation went over time",
+  "Forgot which sprint week it was",
+  "Thought blockchain would be tested",
+  "Lecturer said ‘industry relevant’",
+  "Coffee addicted during term",
+  "Internship humbled you",
+  "Year 1 vs Year 3 skills gap",
+  "Thought you’d fail but passed",
+  "Miss RP after graduation",
+];
+
+function seededShuffle(array, seed) {
+  const arr = [...array];
+  let s = seed;
+  for (let i = arr.length - 1; i > 0; i--) {
+    s = (s * 9301 + 49297) % 233280;
+    const j = Math.floor((s / 233280) * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function checkBingo(marked) {
+  const lines = [];
+  for (let i = 0; i < 5; i++) {
+    lines.push([0,1,2,3,4].map(c => i * 5 + c)); // rows
+    lines.push([0,1,2,3,4].map(r => r * 5 + i)); // cols
+  }
+  lines.push([0,6,12,18,24]);
+  lines.push([4,8,12,16,20]);
+  return lines.some(line => line.every(i => marked[i]));
+}
+
+
+export default function RPFinTechBingo() {
+  const urlSeed = new URLSearchParams(window.location.search).get("seed");
+  const seed = urlSeed ? Number(urlSeed) : Math.floor(Math.random() * 100000);
+
+
+  const board = useMemo(() => seededShuffle(ITEMS, seed), [seed]);
+  const [marked, setMarked] = useState(Array(25).fill(false));
+  const [bingo, setBingo] = useState(false);
+  const [showQR, setShowQR] = useState(false);
+
+
+  useEffect(() => {
+    if (checkBingo(marked)) setBingo(true);
+  }, [marked]);
+
+
+  const toggle = (i) => {
+    setMarked(prev => prev.map((v, idx) => (idx === i ? !v : v)));
+  };
+
+  const reset = () => {
+    const newSeed = Math.floor(Math.random() * 100000);
+    window.location.search = `?seed=${newSeed}`;
+  };
+
+  const shareLink = `${window.location.origin}${window.location.pathname}?seed=${seed}`;
+
+
+  return (
+    <div className="min-h-screen bg-black text-white p-6">
+      <motion.h1
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="text-3xl font-extrabold text-center mb-4 text-red-500"
+      >
+        RP Financial Technology Bingo 🎓
+      </motion.h1>
+
+
+      <p className="text-center text-sm mb-6 text-gray-300">
+        Seniors & Alumni Edition · Same card for everyone using this link
+      </p>
+
+
+      <div className="grid grid-cols-5 gap-3 max-w-4xl mx-auto">
+        {board.map((label, i) => (
+          <Card
+            key={i}
+            onClick={() => toggle(i)}
+            className={`cursor-pointer select-none text-center flex items-center justify-center h-24 text-xs md:text-sm font-semibold rounded-2xl border transition-all ${
+              marked[i]
+                ? "bg-red-600 text-white scale-[0.97]"
+                : "bg-gray-900 hover:bg-gray-800"
+            }`}
+          >
+            <CardContent className="p-2">{label}</CardContent>
+          </Card>
+        ))}
+      </div>
+
+
+      <div className="flex flex-wrap justify-center gap-3 mt-6">
+        <Button onClick={reset} className="bg-red-600 hover:bg-red-700 rounded-2xl">
+          New Game
+        </Button>
+        <Button onClick={() => navigator.clipboard.writeText(shareLink)} variant="outline">
+          Copy Share Link
+        </Button>
+        <Button onClick={() => setShowQR(s => !s)} variant="outline">
+          QR Code
+        </Button>
+      </div>
+
+
+      <AnimatePresence>
+        {showQR && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            className="flex justify-center mt-4"
+          >
+            <div className="bg-white p-4 rounded-xl">
+              <QRCode value={shareLink} size={160} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+
+      <AnimatePresence>
+        {bingo && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="fixed inset-0 bg-black/80 flex items-center justify-center z-50"
+          >
+            <motion.div
+              initial={{ scale: 0.8 }}
+              animate={{ scale: 1 }}
+              className="bg-red-600 text-white p-10 rounded-3xl text-center"
+            >
+              <h2 className="text-4xl font-extrabold mb-4">BINGO! 🎉</h2>
+              <p className="mb-6">True RP FinTech veteran detected.</p>
+              <Button onClick={() => setBingo(false)} className="bg-black text-white rounded-2xl">
+                Continue Playing
+              </Button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
